@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller 1 · NEXAFARMA GROUP PERÚ · Gobernanza de Datos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070A12;
+    --bg-card: #0E1424;
+    --bg-card-2: #131B30;
+    --accent: #2F6BFF;
+    --accent-2: #00D1FF;
+    --gold: #FFB020;
+    --text: #F2F5FA;
+    --muted: #9AA7BD;
+    --danger: #FF4D6D;
+    --ok: #2EE6A6;
+    --line: rgba(255,255,255,0.08);
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Fondo con textura sutil y glows */
+  .stage-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(47,107,255,0.16), transparent 60%),
+      radial-gradient(700px 450px at 0% 100%, rgba(0,209,255,0.10), transparent 60%),
+      radial-gradient(500px 300px at 50% 50%, rgba(255,176,32,0.04), transparent 70%);
+  }
+  .grid-overlay {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.25;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(circle at 50% 40%, black 20%, transparent 85%);
+  }
+
+  /* Contenedor de slides */
+  .deck {
+    position: relative; z-index: 2;
+    width: 100vw; height: 100vh;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    padding: 4.5rem 5rem 5.5rem;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateY(24px) scale(0.985);
+    transition: opacity 0.55s cubic-bezier(.2,.7,.2,1), transform 0.55s cubic-bezier(.2,.7,.2,1);
+    pointer-events: none;
+    overflow-y: auto;
+  }
+  .slide.active {
+    opacity: 1; transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  /* Encabezados de slide */
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 0.7rem;
+    display: inline-flex; align-items: center; gap: 0.6rem;
+  }
+  .kicker::before {
+    content: ""; width: 26px; height: 2px; background: var(--accent-2); display: inline-block;
+  }
+
+  .slide-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5vw, 4.4rem);
+    line-height: 0.98;
+    letter-spacing: 0.01em;
+    margin-bottom: 0.6rem;
+  }
+  .slide-sub {
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 820px;
+    line-height: 1.55;
+    margin-bottom: 1.8rem;
+  }
+
+  /* Slide 1: Portada */
+  .cover {
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 6rem;
+  }
+  .cover-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    border: 1px solid rgba(47,107,255,0.5);
+    background: rgba(47,107,255,0.12);
+    color: var(--accent-2);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    margin-bottom: 1.4rem;
+  }
+  .cover h1 {
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 9vw, 8.5rem);
+    line-height: 0.88;
+    letter-spacing: 0.015em;
+    background: linear-gradient(120deg, #FFFFFF 15%, #8FB4FF 55%, #00D1FF 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .cover h1 span { display: block; color: var(--gold); -webkit-text-fill-color: var(--gold); }
+  .cover-tagline {
+    margin-top: 1.4rem;
+    font-size: 1.2rem; color: var(--muted); max-width: 680px; line-height: 1.5;
+  }
+  .cover-meta {
+    margin-top: 2.4rem; display: flex; flex-wrap: wrap; gap: 1.8rem;
+    font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);
+  }
+  .cover-meta strong { color: var(--text); display: block; font-weight: 600; margin-bottom: 0.15rem; }
+
+  /* Tarjetas / Grids */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+
+  .card {
+    background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.35rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::after {
+    content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0.7;
+  }
+  .card.gold::after { background: linear-gradient(90deg, var(--gold), transparent); }
+  .card.gold .card-num { color: var(--gold); }
+  .card-num {
+    font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-2);
+    letter-spacing: 0.12em; margin-bottom: 0.4rem; display: block;
+  }
+  .card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.45rem; }
+  .card p, .card li { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+  .card ul { padding-left: 1.1rem; margin-top: 0.4rem; }
+  .card li { margin-bottom: 0.28rem; }
+
+  /* Etiquetas / pills */
+  .pill {
+    display: inline-block; font-family: var(--font-mono); font-size: 0.7rem;
+    padding: 0.22rem 0.6rem; border-radius: 6px; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-right: 0.35rem; margin-bottom: 0.35rem;
+  }
+  .pill-blue { background: rgba(47,107,255,0.18); color: #8FB4FF; border: 1px solid rgba(47,107,255,0.4); }
+  .pill-gold { background: rgba(255,176,32,0.14); color: var(--gold); border: 1px solid rgba(255,176,32,0.4); }
+  .pill-red { background: rgba(255,77,109,0.14); color: var(--danger); border: 1px solid rgba(255,77,109,0.4); }
+  .pill-green { background: rgba(46,230,166,0.12); color: var(--ok); border: 1px solid rgba(46,230,166,0.4); }
+
+  /* Tablas */
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.86rem;
+    background: var(--bg-card);
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  th {
+    text-align: left; padding: 0.8rem 0.9rem;
+    background: rgba(47,107,255,0.14);
+    color: #BFD4FF; font-weight: 600; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  td {
+    padding: 0.72rem 0.9rem; border-top: 1px solid var(--line);
+    color: #D6DFEE; vertical-align: top; line-height: 1.42;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Matriz de madurez */
+  .maturity-row {
+    display: grid; grid-template-columns: 2.2fr 1.2fr 0.9fr 3.6fr;
+    gap: 0.8rem; align-items: center;
+    padding: 0.62rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.84rem;
+  }
+  .maturity-row.header {
+    font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase;
+    color: var(--accent-2); letter-spacing: 0.1em;
+  }
+  .level-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 8px;
+    font-family: var(--font-mono); font-weight: 700; font-size: 0.85rem;
+  }
+  .lvl-1 { background: rgba(255,77,109,0.2); color: #FF8FA3; border: 1px solid rgba(255,77,109,0.5); }
+  .lvl-2 { background: rgba(255,176,32,0.2); color: var(--gold); border: 1px solid rgba(255,176,32,0.5); }
+
+  /* Diagrama de mapa de actores */
+  .org-chart {
+    display: flex; flex-direction: column; align-items: center; gap: 0.55rem;
+    font-size: 0.78rem;
+  }
+  .org-node {
+    background: var(--bg-card-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.55rem 0.9rem;
+    text-align: center;
+    min-width: 180px;
+    position: relative;
+  }
+  .org-node strong { display: block; font-size: 0.8rem; }
+  .org-node span { color: var(--muted); font-size: 0.7rem; }
+  .org-node.top { border-color: var(--accent); background: rgba(47,107,255,0.16); }
+  .org-node.committee { border-color: var(--accent-2); }
+  .org-node.odp { border-color: var(--gold); background: rgba(255,176,32,0.12); }
+  .org-row { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+  .org-arrow { color: var(--accent-2); font-family: var(--font-mono); font-size: 0.85rem; opacity: 0.8; }
+
+  /* Flujo de escalamiento */
+  .flow-steps {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem;
+    margin-top: 0.6rem;
+  }
+  .flow-step {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.75rem 0.7rem;
+    position: relative;
+    font-size: 0.74rem;
+    line-height: 1.38;
+  }
+  .flow-step b {
+    display: block; color: var(--accent-2); font-family: var(--font-mono);
+    font-size: 0.68rem; margin-bottom: 0.25rem;
+  }
+
+  /* Brechas y Quick Wins */
+  .gap-card {
+    border-left: 4px solid var(--danger);
+    background: linear-gradient(90deg, rgba(255,77,109,0.08), var(--bg-card) 60%);
+  }
+  .qw-card {
+    border-left: 4px solid var(--ok);
+    background: linear-gradient(90deg, rgba(46,230,166,0.08), var(--bg-card) 60%);
+  }
+
+  /* Navegación inferior */
+  .nav-bar {
+    position: fixed; bottom: 1.4rem; left: 50%; transform: translateX(-50%);
+    z-index: 50; display: flex; align-items: center; gap: 0.8rem;
+    background: rgba(14,20,36,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.45rem 0.85rem;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--text);
+    font-family: var(--font-mono); font-size: 0.8rem;
+    padding: 0.35rem 0.7rem; border-radius: 999px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .nav-btn:hover { background: rgba(47,107,255,0.25); }
+  .slide-counter {
+    font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted);
+    min-width: 52px; text-align: center;
+  }
+
+  /* Barra de progreso superior */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; z-index: 100;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--gold));
+    width: 10%; transition: width 0.45s cubic-bezier(.2,.7,.2,1);
+  }
+
+  /* Footer de marca en cada slide */
+  .brand-footer {
+    position: fixed; bottom: 1.55rem; left: 2rem; z-index: 40;
+    font-family: var(--font-mono); font-size: 0.68rem; color: rgba(154,167,189,0.65);
+    letter-spacing: 0.08em;
+  }
+
+  /* Utilidades */
+  .mt-1 { margin-top: 0.8rem; }
+  .mt-2 { margin-top: 1.4rem; }
+  .small { font-size: 0.8rem; color: var(--muted); }
+  .highlight { color: var(--gold); font-weight: 600; }
+  .danger { color: var(--danger); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
+
+  @media (max-width: 1100px) {
+    .slide { padding: 2.5rem 2rem 5rem; }
+    .cover { padding-left: 2.5rem; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .flow-steps { grid-template-columns: 1fr 1fr; }
+    .maturity-row { grid-template-columns: 1fr; gap: 0.2rem; }
+    .maturity-row.header { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+<div class="stage-bg"></div>
+<div class="grid-overlay"></div>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide active cover">
+    <div class="cover-badge">IALAW · Clase 1 · Taller 1 · Gobernanza de Datos</div>
+    <h1>NEXAFARMA<span>GROUP PERÚ</span></h1>
+    <p class="cover-tagline">
+      Diagnóstico de madurez y mapa inicial de actores.<br>
+      <strong>“Ciencia que conecta, datos que protegen.”</strong>
+    </p>
+    <div class="cover-meta">
+      <div><strong>Organización</strong>Importador Farmacéutico B2B</div>
+      <div><strong>Core ERP</strong>Odoo Enterprise SaaS 19.2</div>
+      <div><strong>Marco legal</strong>LPDP N° 29733 · RLPDP · Directiva ODP</div>
+      <div><strong>Rol clave</strong>ODP (a designar) · TI Interna</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PASO 1 - ORGANIZACIÓN -->
+  <section class="slide">
+    <div class="kicker">Paso 1 · Selección de la organización</div>
+    <h2 class="slide-title">EL ESCENARIO:<br>NEXAFARMA GROUP</h2>
+    <p class="slide-sub">
+      Un importador y distribuidor farmacéutico B2B que acaba de cerrar su primer año en Odoo SaaS. La operación corre, pero la gobernanza de datos aún no tiene dueño.
+    </p>
+    <div class="grid-3">
+      <div class="card">
+        <span class="card-num">01 · NEGOCIO</span>
+        <h3>Importación y distribución B2B</h3>
+        <p>Abastece a distribuidoras farmacéuticas, clínicas privadas y cadenas regionales. <strong>No vende directo al paciente</strong> ni trata datos clínicos de salud.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">02 · HUELLA</span>
+        <h3>1 sede Perú + 3 países</h3>
+        <p>Sede central en Lima con almacén regulado. Sedes internacionales operan en <strong>instancias separadas de Odoo</strong> (multi-instancia).</p>
+      </div>
+      <div class="card">
+        <span class="card-num">03 · STACK</span>
+        <h3>Odoo Enterprise SaaS 19.2</h3>
+        <p>Módulos: <strong>Ventas, Inventario, Facturación y Contabilidad</strong>. Facturación electrónica desde Odoo con créditos vía OSE/SUNAT.</p>
+      </div>
+    </div>
+    <div class="grid-2 mt-2">
+      <div class="card gold">
+        <span class="card-num">04 · EQUIPO</span>
+        <h3>Planilla local + TI interna</h3>
+        <p>Empleados en planilla en Perú (Comercial, Finanzas, Logística y TI). El área de TI administra Odoo internamente.</p>
+      </div>
+      <div class="card" style="border-color: rgba(255,77,109,0.4);">
+        <span class="card-num" style="color: var(--danger);">05 · DETONANTE</span>
+        <h3>El primer año sin gobierno de datos</h3>
+        <p>Sin ODP designado, sin política de privacidad publicada, sin inventario de tratamientos y sin control de exportaciones en tiempo real. <span class="danger">Riesgo ante ANPDP.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: PASO 2 - TRATAMIENTOS CRÍTICOS (PARTE 1) -->
+  <section class="slide">
+    <div class="kicker">Paso 2 · Identificación de tratamientos críticos (1–3)</div>
+    <h2 class="slide-title">LOS DATOS QUE<br>MUEVEN EL NEGOCIO</h2>
+    <p class="slide-sub">
+      Cada tratamiento se analiza bajo la trilogía de la sesión: <strong>Activo + Riesgo + Derecho</strong>. No se gobierna un archivo; se gobiernan decisiones sobre personas.
+    </p>
+    <div class="grid-3">
+      <div class="card">
+        <span class="card-num">TRATAMIENTO 01</span>
+        <h3>Clientes y distribuidoras</h3>
+        <p><strong>Módulo:</strong> Ventas → Contactos (`res.partner`).</p>
+        <ul>
+          <li>Nombre, cargo, correo, teléfono, DNI/RUC de representantes y compradores.</li>
+          <li><span class="highlight">Riesgo:</span> fuga de cartera comercial.</li>
+          <li><span class="highlight">Derecho:</span> finalidad y consentimiento en contactos no contractuales.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="card-num">TRATAMIENTO 02</span>
+        <h3>Facturación electrónica y cobranzas</h3>
+        <p><strong>Módulo:</strong> Facturación + Contabilidad + OSE/SUNAT.</p>
+        <ul>
+          <li>RUC, DNI, razón social, direcciones, correos de tesorería.</li>
+          <li><span class="highlight">Riesgo:</span> exposición de XML/PDF y retención excesiva.</li>
+          <li><span class="highlight">Derecho:</span> obligación legal, seguridad y proporcionalidad.</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color: rgba(255,176,32,0.45);">
+        <span class="card-num" style="color: var(--gold);">TRATAMIENTO 03 · CRÍTICO</span>
+        <h3>Identidades, exportación y auditoría en tiempo real</h3>
+        <p><strong>Módulo:</strong> Usuarios/Grupos + Logs + Exportación CSV/XLS.</p>
+        <ul>
+          <li>Correos, roles, historial de actividad y metadatos de exportación.</li>
+          <li><span class="danger">Riesgo:</span> exportación masiva no autorizada en segundos; accesos heredados.</li>
+          <li><span class="danger">Evidencia:</span> no se sabe quién, qué, cuándo ni bajo qué rango exportó.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: PASO 2 - TRATAMIENTOS CRÍTICOS (PARTE 2) -->
+  <section class="slide">
+    <div class="kicker">Paso 2 · Identificación de tratamientos críticos (4–5 + transversal)</div>
+    <h2 class="slide-title">TERCEROS, LOGÍSTICA<br>Y PLANILLA</h2>
+    <p class="slide-sub">
+      Los flujos con terceros y los datos laborales completan el mapa. Odoo S.A. actúa como Encargado de Tratamiento en SaaS; el OSE y los transportistas también reciben datos.
+    </p>
+    <div class="grid-3">
+      <div class="card">
+        <span class="card-num">TRATAMIENTO 04</span>
+        <h3>Logística y transportistas</h3>
+        <p><strong>Módulo:</strong> Inventario + Compras + contactos externos.</p>
+        <ul>
+          <li>Nombres, teléfonos, DNI/placas de choferes y contactos de agencias.</li>
+          <li><span class="highlight">Riesgo:</span> transferencia a terceros sin contrato de encargado (DPA).</li>
+          <li><span class="highlight">Derecho:</span> seguridad y transparencia.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="card-num">TRATAMIENTO 05</span>
+        <h3>Proveedores internacionales y aduana</h3>
+        <p><strong>Módulo:</strong> Compras + Contabilidad (CxP).</p>
+        <ul>
+          <li>Representantes de exportadores y agentes de aduana.</li>
+          <li><span class="highlight">Riesgo:</span> flujo internacional no mapeado ni evaluado.</li>
+          <li><span class="highlight">Derecho:</span> legalidad y garantías de transferencia.</li>
+        </ul>
+      </div>
+      <div class="card gold">
+        <span class="card-num">TRATAMIENTO TRANSVERSAL</span>
+        <h3>Planilla local (RR.HH.)</h3>
+        <p><strong>Módulo:</strong> Contabilidad / nómina local.</p>
+        <ul>
+          <li>DNI, dirección, datos bancarios, remuneración y afiliaciones.</li>
+          <li><span class="highlight">Riesgo:</span> acceso indebido desde perfiles contables.</li>
+          <li><span class="highlight">Derecho:</span> confidencialidad laboral y retención.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-2 card" style="background: rgba(47,107,255,0.1); border-color: rgba(47,107,255,0.4);">
+      <p class="small">
+        <strong style="color: var(--accent-2);">Nota clave para el taller:</strong> aunque no se tratan datos de salud, sí hay datos personales de representantes, empleados y contactos de terceros. Además, alojar Odoo en SaaS de Odoo S.A. (Bélgica/AWS) configura un <span class="highlight">flujo internacional hacia un encargado</span> que debe documentarse.
+      </p>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PASO 3 - MADUREZ POR DIMENSIÓN -->
+  <section class="slide">
+    <div class="kicker">Paso 3 · Calificación de madurez por dimensión</div>
+    <h2 class="slide-title">DIAGNÓSTICO:<br>NIVEL 1.4 PROMEDIO</h2>
+    <p class="slide-sub">
+      Escala de la sesión: <strong>1 Ad hoc → 2 Documentado → 3 Implementado → 4 Medido → 5 Optimizado</strong>.<br>
+      El ERP es robusto; la capa de gobernanza y evidencia está en pañales.
+    </p>
+    <div style="background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px; padding: 0.4rem 0.6rem;">
+      <div class="maturity-row header">
+        <div>Dimensión</div><div>Nivel</div><div>Escala</div><div>Justificación</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Propósito y Estrategia</strong></div>
+        <div><span class="level-badge lvl-1">1</span></div><div class="small">Ad hoc</div>
+        <div>Sin casos de uso formalizados ni apetito de riesgo aprobado.</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Autoridad y Roles</strong></div>
+        <div><span class="level-badge lvl-1">1</span></div><div class="small">Ad hoc</div>
+        <div>Sin ODP, sin Data Owners formales ni Comité de Datos.</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Políticas y Estándares</strong></div>
+        <div><span class="level-badge lvl-1">1</span></div><div class="small">Ad hoc</div>
+        <div>Sin política de privacidad publicada ni documento de seguridad.</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Controles Técnicos (Odoo)</strong></div>
+        <div><span class="level-badge lvl-2">2</span></div><div class="small">Documentado</div>
+        <div>Grupos de seguridad existen, pero sin revisión periódica ni mínimo privilegio formal ni restricción de exportación.</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Evidencia y Trazabilidad</strong></div>
+        <div><span class="level-badge lvl-1">1</span></div><div class="small">Ad hoc</div>
+        <div>Sin registro centralizado de exportaciones ni alertas en tiempo real.</div>
+      </div>
+      <div class="maturity-row">
+        <div><strong>Cumplimiento y Transparencia</strong></div>
+        <div><span class="level-badge lvl-1">1</span></div><div class="small">Ad hoc</div>
+        <div>Sin aviso de privacidad en web/facturas; sin inventario de flujos a Odoo S.A. y OSE.</div>
+      </div>
+      <div class="maturity-row" style="border-bottom: none;">
+        <div><strong>Seguridad e Incidentes</strong></div>
+        <div><span class="level-badge lvl-2">2</span></div><div class="small">Documentado</div>
+        <div>Controles básicos del SaaS, sin gestión documentada de accesos heredados ni protocolo de brechas.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: PASO 4 - MAPA DE ACTORES -->
+  <section class="slide">
+    <div class="kicker">Paso 4 · Mapa de actores y escalamiento</div>
+    <h2 class="slide-title">ARQUITECTURA DE<br>DECISIONES</h2>
+    <p class="slide-sub">
+      Riesgo típico: <em>“todos tratan datos, pero nadie es dueño de la decisión”</em>. El ODP asesora, verifica y reporta; no decide la finalidad ni exonera responsabilidad.
+    </p>
+    <div class="grid-2" style="align-items: center;">
+      <div class="org-chart">
+        <div class="org-node top">
+          <strong>ALTA DIRECCIÓN / DIRECTORIO</strong>
+          <span>Apetito de riesgo · Prioridades · Recursos</span>
+        </div>
+        <div class="org-arrow">▼</div>
+        <div class="org-node committee">
+          <strong>COMITÉ DE DATOS (a constituir)</strong>
+          <span>Decisiones transversales · Escalamiento</span>
+        </div>
+        <div class="org-arrow">▼</div>
+        <div class="org-row">
+          <div class="org-node"><strong>DATA OWNER</strong><span>Comercial · Finanzas · RR.HH.</span></div>
+          <div class="org-node"><strong>DATA STEWARD</strong><span>Admin funcional Odoo · rangos</span></div>
+          <div class="org-node"><strong>CUSTODIO / TI</strong><span>Odoo SaaS · logs · accesos</span></div>
+        </div>
+        <div class="org-arrow">▼</div>
+        <div class="org-row">
+          <div class="org-node"><strong>LEGAL / COMPLIANCE</strong><span>LPDP · DPA · evidencia</span></div>
+          <div class="org-node"><strong>CISO / SEGURIDAD</strong><span>Controles · incidentes</span></div>
+        </div>
+        <div class="org-arrow">▼</div>
+        <div class="org-node odp">
+          <strong>ODP (a designar)</strong>
+          <span>Asesora · Verifica · Reporta · Punto de contacto ANPDP</span>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <span class="card-num">REGLA DE ORO DEL ODP</span>
+          <h3>Independencia funcional sin sustituir responsabilidades</h3>
+          <p>El ODP informa, asesora, verifica, coopera y actúa como punto de contacto. <strong>No decide la finalidad o medios del tratamiento</strong>, no ejecuta por sí mismo todos los controles y no exonera al responsable o encargado.</p>
+        </div>
+        <div class="card mt-1 gold">
+          <span class="card-num">ESCALAMIENTO MULTIPAÍS</span>
+          <h3>Instancias separadas, reglas compartidas</h3>
+          <p>Cualquier acceso o cruce de reportes desde sedes extranjeras hacia datos de Perú se canaliza como <strong>flujo transfronterizo intra-grupo</strong>: Data Owner local → Comité → opinión del ODP → cláusula contractual.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: PASO 4 - FLUJO DE ESCALAMIENTO -->
+  <section class="slide">
+    <div class="kicker">Paso 4 · Flujo en tiempo real</div>
+    <h2 class="slide-title">CASO: EXPORTACIÓN<br>NO AUTORIZADA EN ODOO</h2>
+    <p class="slide-sub">
+      Un usuario comercial ejecuta una exportación masiva de contactos a CSV fuera del rango permitido. Así se activa la arquitectura de gobernanza.
+    </p>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <b>01 · DISPARADOR</b>
+        Usuario exporta listado masivo de contactos en Odoo fuera de rango/horario.
+      </div>
+      <div class="flow-step">
+        <b>02 · DETECCIÓN</b>
+        TI / Data Steward recibe alerta del log de auditoría o detecta volumen inusual.
+      </div>
+      <div class="flow-step">
+        <b>03 · FINALIDAD</b>
+        Data Owner Comercial evalúa si responde a necesidad contractual o desvío.
+      </div>
+      <div class="flow-step">
+        <b>04 · LEGAL + ODP</b>
+        Legal valida base legal; ODP asesora y documenta riesgo. No autoriza ni exonera.
+      </div>
+      <div class="flow-step">
+        <b>05 · COMITÉ / DIRECTORIO</b>
+        Decide revocatoria de permisos, investigación y notificación a ANPDP si aplica.
+      </div>
+      <div class="flow-step">
+        <b>06 · EVIDENCIA</b>
+        Se registra en bitácora de incidentes e inventario de tratamientos.
+      </div>
+    </div>
+    <div class="mt-2 grid-2">
+      <div class="card">
+        <span class="card-num">QUÉ SE PROTEGE</span>
+        <h3>Activo + Riesgo + Derecho</h3>
+        <p>La cartera comercial (activo), la fuga de datos (riesgo) y la autodeterminación informativa de los contactos (derecho).</p>
+      </div>
+      <div class="card gold">
+        <span class="card-num">EVIDENCIA DEMOSTRABLE</span>
+        <h3>¿Puedo probar cómo se decidió?</h3>
+        <p>Sin log centralizado, alertas y registro de rangos, la organización no puede demostrar <strong>Responsabilidad Proactiva</strong> ante una fiscalización.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: PASO 5 - TRES BRECHAS -->
+  <section class="slide">
+    <div class="kicker">Paso 5 · Definición de brechas</div>
+    <h2 class="slide-title">TRES BRECHAS<br>CRÍTICAS</h2>
+    <p class="slide-sub">
+      El objetivo del taller no es “ser nivel 5”, sino identificar las brechas que impiden demostrar cumplimiento y controlar el riesgo.
+    </p>
+    <div class="grid-3">
+      <div class="card gap-card">
+        <span class="card-num" style="color: var(--danger);">BRECHA 01 · AUTORIDAD</span>
+        <h3>Vacío de gobernanza y roles</h3>
+        <p>No existe ODP designado ni Data Owners formales; no hay inventario de tratamientos ni documento de seguridad. Odoo S.A. (encargado SaaS) y el OSE no están mapeados.</p>
+        <p class="mt-1 small"><strong>Impacto:</strong> Incumplimiento de Arts. 28 LPDP y RLPDP. La organización aparece sin “dueño de la decisión”.</p>
+      </div>
+      <div class="card gap-card">
+        <span class="card-num" style="color: var(--danger);">BRECHA 02 · TRANSPARENCIA</span>
+        <h3>Ausencia de políticas y aviso</h3>
+        <p>No hay política de privacidad publicada ni aviso en facturas, correos o portal. Contactos de distribuidoras y empleados desconocen el tratamiento de sus datos.</p>
+        <p class="mt-1 small"><strong>Impacto:</strong> Violación de Transparencia y Legalidad; riesgo de reclamos y sanciones.</p>
+      </div>
+      <div class="card gap-card">
+        <span class="card-num" style="color: var(--danger);">BRECHA 03 · EVIDENCIA</span>
+        <h3>Punto ciego en exportaciones</h3>
+        <p>No hay política de rangos de exportación ni registro centralizado de auditoría que capture <em>quién, qué, cuándo y desde dónde</em> se exportó en Odoo.</p>
+        <p class="mt-1 small"><strong>Impacto:</strong> Imposibilidad de demostrar controles; alto riesgo de fuga de cartera y datos de planilla.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: PASO 5 - DOS QUICK WINS -->
+  <section class="slide">
+    <div class="kicker">Paso 5 · Victorias rápidas</div>
+    <h2 class="slide-title">DOS QUICK WINS<br>DE ALTO IMPACTO</h2>
+    <p class="slide-sub">
+      Acciones de bajo costo y resultados visibles en semanas. El objetivo es cerrar primero las brechas de autoridad y evidencia.
+    </p>
+    <div class="grid-2">
+      <div class="card qw-card">
+        <span class="card-num" style="color: var(--ok);">QUICK WIN 01 · SEMANA 1–2</span>
+        <h3>“Operación Candado”</h3>
+        <p><strong>Auditoría de usuarios y restricción de exportaciones en Odoo.</strong></p>
+        <ul>
+          <li>Revisar usuarios activos y desactivar cuentas inactivas o heredadas.</li>
+          <li>Aplicar mínimo privilegio por módulo (Ventas, Contabilidad, Inventario).</li>
+          <li>Limitar exportación CSV/XLS solo a Data Stewards/Owners.</li>
+          <li>Definir matriz simple de rangos permitidos (ej. máximo 50 registros para perfiles operativos).</li>
+        </ul>
+        <p class="mt-1 small"><span class="ok">Valor:</span> reduce riesgo de fuga en tiempo real con costo casi cero.</p>
+      </div>
+      <div class="card qw-card">
+        <span class="card-num" style="color: var(--ok);">QUICK WIN 02 · SEMANA 2–4</span>
+        <h3>“Radar de Evidencia”</h3>
+        <p><strong>Bitácora de auditoría + ODP interino + Inventario v0.</strong></p>
+        <ul>
+          <li>Habilitar/centralizar registro de exportaciones y actividad de Odoo con alertas por volumen u horario inusual.</li>
+          <li>Designar un ODP interino con reporte directo a Alta Dirección.</li>
+          <li>Crear inventario v0 con los 5 tratamientos críticos + planilla, flujos a Odoo S.A./OSE y plazos de retención.</li>
+        </ul>
+        <p class="mt-1 small"><span class="ok">Valor:</span> convierte el caos en evidencia demostrable y prepara la política de privacidad y el documento de seguridad.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: CIERRE -->
+  <section class="slide" style="justify-content: center;">
+    <div class="kicker">Cierre · Taller 1</div>
+    <h2 class="slide-title" style="font-size: clamp(2.2rem, 4.5vw, 3.8rem);">
+      ODOO NOS DIO EL MOTOR.<br>
+      <span style="color: var(--gold);">LA GOBERNANZA NOS DA EL TIMÓN.</span>
+    </h2>
+    <p class="slide-sub" style="font-size: 1.15rem; max-width: 900px;">
+      En NEXAFARMA no buscamos ser Nivel 5 mañana. Buscamos cerrar hoy las brechas de <strong>autoridad y evidencia</strong> para que cada dato tenga dueño, cada exportación tenga límite y cada decisión pueda demostrarse ante la ANPDP.
+    </p>
+    <div class="grid-4 mt-2">
+      <div class="card">
+        <span class="card-num">ODP</span>
+        <p>Designar ODP interino y formalizar ante ANPDP.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">INVENTARIO</span>
+        <p>Levantar inventario v0 con 5 críticos + planilla.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">EXPORTACIONES</span>
+        <p>Restringir rangos y habilitar logs/alertas en Odoo.</p>
+      </div>
+      <div class="card gold">
+        <span class="card-num">TRANSPARENCIA</span>
+        <p>Publicar aviso y política de privacidad en canales.</p>
+      </div>
+    </div>
+    <div class="mt-2 small" style="font-family: var(--font-mono); color: var(--muted);">
+      NEXAFARMA GROUP PERÚ S.A.C. · “Ciencia que conecta, datos que protegen” · Taller 1 · Clase 1
+    </div>
+  </section>
+
+</div>
+
+<div class="brand-footer">IALAW · Gobernanza de Datos · Clase 1</div>
+
+<div class="nav-bar">
+  <button class="nav-btn" onclick="prevSlide()">← Anterior</button>
+  <span class="slide-counter" id="counter">01 / 10</span>
+  <button class="nav-btn" onclick="nextSlide()">Siguiente →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  let current = 0;
+
+  function updateSlide(index) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === index));
+    counter.textContent = String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    progressBar.style.width = ((index + 1) / slides.length * 100) + '%';
+  }
+
+  function nextSlide() {
+    if (current < slides.length - 1) {
+      current++;
+      updateSlide(current);
+    }
+  }
+
+  function prevSlide() {
+    if (current > 0) {
+      current--;
+      updateSlide(current);
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault(); nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); prevSlide();
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+  });
+
+  // Soporte táctil básico
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 50) {
+      if (diff < 0) nextSlide(); else prevSlide();
+    }
+  });
+
+  updateSlide(0);
+</script>
+</body>
+</html>
